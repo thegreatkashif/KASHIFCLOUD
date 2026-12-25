@@ -1,0 +1,37 @@
+name: Admin CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/admin/**'
+      - '.github/workflows/admin-ci.yml'
+  pull_request:
+    paths:
+      - 'apps/admin/**'
+      - '.github/workflows/admin-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test
+        run: npm test
+      - name: Typecheck
+        run: ./node_modules/.bin/tsc --noEmit --incremental false
