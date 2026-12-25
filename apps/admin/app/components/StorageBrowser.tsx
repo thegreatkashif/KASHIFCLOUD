@@ -2,13 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useStorageRoots, useStorageBrowser } from "@/app/hooks/useStorage";
+import { formatBytes } from "@/app/lib/format.mjs";
 
-function formatBytes(bytes: number | null) {
-  if (bytes === null || bytes === undefined) return "-";
-  const mb = bytes / 1024 ** 2;
-  if (mb > 1024) return (mb / 1024).toFixed(1) + " GB";
-  return mb.toFixed(1) + " MB";
-}
 
 export function StorageBrowser() {
   const roots = useStorageRoots();
