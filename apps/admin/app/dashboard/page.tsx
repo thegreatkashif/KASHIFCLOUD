@@ -7,11 +7,8 @@ import { StorageBrowser } from "@/app/components/StorageBrowser";
 import { NetworkDevices } from "@/app/components/NetworkDevices";
 import { JobsPanel } from "@/app/components/JobsPanel";
 import { SectionHeader } from "@/app/components/SectionHeader";
+import { formatBytes, formatTemperature } from "@/app/lib/format.mjs";
 
-function formatBytes(bytes: number) {
-  const gb = bytes / 1024 ** 3;
-  return gb.toFixed(1) + " GB";
-}
 
 export default function DashboardPage() {
   const { stats, connected } = useSystemStats();
@@ -58,7 +55,7 @@ export default function DashboardPage() {
           <StatCard
             label="CPU"
             value={`${stats.cpu.percent.toFixed(1)}%`}
-            sub={stats.cpu.temp_celsius ? `${stats.cpu.temp_celsius.toFixed(0)} C` : undefined}
+            sub={formatTemperature(stats.cpu.temp_celsius)}
           />
           <StatCard
             label="Memory"
@@ -71,9 +68,9 @@ export default function DashboardPage() {
             sub={`${formatBytes(stats.disk.used)} / ${formatBytes(stats.disk.total)}`}
           />
           <StatCard
-            label="Network"
-            value={`Down: ${formatBytes(stats.network.bytes_recv)}`}
-            sub={`Up: ${formatBytes(stats.network.bytes_sent)}`}
+            label="Network total"
+            value={`Received: ${formatBytes(stats.network.bytes_recv)}`}
+            sub={`Sent: ${formatBytes(stats.network.bytes_sent)}`}
           />
         </div>
       )}
