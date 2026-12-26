@@ -2,11 +2,7 @@
 
 import { useContainers } from "@/app/hooks/useContainers";
 
-function formatBytes(bytes: number) {
-  if (!bytes) return "0 MB";
-  const mb = bytes / 1024 ** 2;
-  return mb.toFixed(0) + " MB";
-}
+import { formatBytes } from "@/app/lib/format.mjs";
 
 function statusStyle(status: string) {
   if (status === "running") {
