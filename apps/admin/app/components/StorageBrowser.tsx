@@ -14,6 +14,8 @@ export function StorageBrowser() {
   const {
     entries,
     loading,
+    error,
+    refresh,
     deleteItem,
     makeDir,
     uploadFile,
@@ -160,7 +162,23 @@ export function StorageBrowser() {
         </p>
       )}
 
-      {!loading && (
+      {!loading && error && (
+        <div className="p-4 text-sm" role="alert">
+          <p style={{ color: "var(--text-muted)" }}>{error}</p>
+          <button onClick={refresh} className="mt-2 text-xs px-2 py-1 rounded"
+            style={{ background: "var(--panel-border)", color: "var(--text-primary)" }}>
+            Retry
+          </button>
+          {path && (
+            <button onClick={goUp} className="ml-2 mt-2 text-xs px-2 py-1 rounded"
+              style={{ background: "var(--panel-border)", color: "var(--text-primary)" }}>
+              Go up
+            </button>
+          )}
+        </div>
+      )}
+
+      {!loading && !error && (
         <table className="w-full text-sm">
           <tbody>
             {path && (
