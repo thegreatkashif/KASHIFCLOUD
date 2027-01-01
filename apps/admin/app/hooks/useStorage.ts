@@ -40,30 +40,55 @@ export function useStorageRoots() {
 }
 
 export function useStorageBrowser(root: string, path: string) {
-  const [entries, setEntries] = useState<StorageEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [revision, setRevision] = useState(0);
+  const [listing, setListing] = useState<{
+    root: string;
+    path: string;
+    revision: number;
+    entries: StorageEntry[];
+    error: string | null;
+  } | null>(null);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(
-        "/api/storage/browse?root=" + root + "&path=" + encodeURIComponent(path)
-      );
-      if (res.ok) {
-        const data = await res.json();
-        setEntries(Array.isArray(data) ? data : []);
-      } else {
-        setEntries([]);
-      }
-    } catch {
-      setEntries([]);
-    }
-    setLoading(false);
-  }, [root, path]);
+  const refresh = useCallback(() => {
+    setRevision(value => value + 1);
+  }, []);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    const controller = new AbortController();
+
+    async function load() {
+      let entries: StorageEntry[] = [];
+      let error: string | null = null;
+      try {
+        const res = await fetch(
+          "/api/storage/browse?root=" + encodeURIComponent(root) + "&path=" + encodeURIComponent(path),
+          { signal: controller.signal }
+        );
+        if (!res.ok) {
+          error = "Could not load folder (HTTP " + res.status + ").";
+        } else {
+          const data = await res.json();
+          if (Array.isArray(data)) entries = data;
+          else error = "Could not load folder (invalid response).";
+        }
+      } catch {
+        error = "Could not load folder. Check the connection and retry.";
+      }
+      if (!controller.signal.aborted) {
+        setListing({ root, path, revision, entries, error });
+      }
+    }
+
+    void load();
+    return () => controller.abort();
+  }, [root, path, revision]);
+
+  // Never expose a previous directory's entries under a new directory path,
+  // even during the render before the replacement effect runs.
+  const current = listing?.root === root && listing.path === path && listing.revision === revision;
+  const entries = current ? listing.entries : [];
+  const error = current ? listing.error : null;
+  const loading = !current;
 
   async function deleteItem(name: string) {
     const itemPath = path ? path + "/" + name : name;
@@ -71,7 +96,7 @@ export function useStorageBrowser(root: string, path: string) {
       "/api/storage/item?root=" + root + "&path=" + encodeURIComponent(itemPath),
       { method: "DELETE" }
     );
-    await refresh();
+    refresh();
   }
 
   async function makeDir(name: string) {
@@ -84,7 +109,7 @@ export function useStorageBrowser(root: string, path: string) {
         encodeURIComponent(name),
       { method: "POST" }
     );
-    await refresh();
+    refresh();
   }
 
   async function uploadFile(file: File) {
@@ -94,7 +119,7 @@ export function useStorageBrowser(root: string, path: string) {
       "/api/storage/upload?root=" + root + "&path=" + encodeURIComponent(path),
       { method: "POST", body: formData }
     );
-    await refresh();
+    refresh();
   }
 
   function downloadUrl(name: string) {
@@ -102,5 +127,5 @@ export function useStorageBrowser(root: string, path: string) {
     return "/api/storage/download?root=" + root + "&path=" + encodeURIComponent(itemPath);
   }
 
-  return { entries, loading, refresh, deleteItem, makeDir, uploadFile, downloadUrl };
+  return { entries, loading, error, refresh, deleteItem, makeDir, uploadFile, downloadUrl };
 }
