@@ -18,6 +18,7 @@ export interface Job {
 export function useJobs() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const fetchJobs = useCallback(async () => {
     try {
@@ -40,38 +41,51 @@ export function useJobs() {
     return () => clearInterval(interval);
   }, [fetchJobs]);
 
+  async function mutateJob(url: string, options: RequestInit, label: string) {
+    setActionError(null);
+    try {
+      const res = await fetch(url, options);
+      if (!res.ok) {
+        setActionError(`${label} failed (HTTP ${res.status}).`);
+        return false;
+      }
+    } catch {
+      setActionError(`${label} could not be confirmed. Check the connection and job list before retrying.`);
+      return false;
+    }
+
+    await fetchJobs();
+    return true;
+  }
+
   async function createJob(payload: {
     name: string;
     job_type: string;
     cron_expression: string;
     config: Record<string, string>;
   }) {
-    await fetch("/api/jobs", {
+    return mutateJob("/api/jobs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    });
-    await fetchJobs();
+    }, "Create job");
   }
 
   async function toggleJob(id: number, enabled: boolean) {
-    await fetch("/api/jobs/" + id, {
+    return mutateJob("/api/jobs/" + id, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled }),
-    });
-    await fetchJobs();
+    }, enabled ? "Enable job" : "Disable job");
   }
 
   async function deleteJob(id: number) {
-    await fetch("/api/jobs/" + id, { method: "DELETE" });
-    await fetchJobs();
+    return mutateJob("/api/jobs/" + id, { method: "DELETE" }, "Delete job");
   }
 
   async function runJob(id: number) {
-    await fetch("/api/jobs/" + id + "/run", { method: "POST" });
-    await fetchJobs();
+    return mutateJob("/api/jobs/" + id + "/run", { method: "POST" }, "Run job");
   }
 
-  return { jobs, loading, createJob, toggleJob, deleteJob, runJob };
+  return { jobs, loading, actionError, createJob, toggleJob, deleteJob, runJob };
 }

@@ -26,7 +26,7 @@ const inputStyle = {
 };
 
 export function JobsPanel() {
-  const { jobs, loading, createJob, toggleJob, deleteJob, runJob } = useJobs();
+  const { jobs, loading, actionError, createJob, toggleJob, deleteJob, runJob } = useJobs();
   const [showForm, setShowForm] = useState(false);
 
   const [name, setName] = useState("");
@@ -57,7 +57,7 @@ export function JobsPanel() {
       config = { container_name: containerName, action: action };
     }
 
-    await createJob({ name, job_type: jobType, cron_expression: cron, config });
+    if (!await createJob({ name, job_type: jobType, cron_expression: cron, config })) return;
     setShowForm(false);
     setName("");
   }
@@ -90,6 +90,12 @@ export function JobsPanel() {
           {showForm ? "Cancel" : "New Job"}
         </button>
       </div>
+
+      {actionError && (
+        <p role="alert" className="px-4 py-3 text-sm" style={{ color: "var(--crimson-glow)" }}>
+          {actionError}
+        </p>
+      )}
 
       {showForm && (
         <div
