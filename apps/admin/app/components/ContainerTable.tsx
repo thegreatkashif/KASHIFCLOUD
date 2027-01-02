@@ -15,7 +15,7 @@ function statusStyle(status: string) {
 }
 
 export function ContainerTable() {
-  const { containers, loading, performAction } = useContainers();
+  const { containers, loading, pendingIds, actionErrors, performAction } = useContainers();
 
   if (loading) {
     return (
@@ -46,7 +46,7 @@ export function ContainerTable() {
         </thead>
         <tbody>
           {containers.map((c) => (
-            <tr key={c.id} style={{ borderBottom: "1px solid var(--panel-border)" }}>
+            <tr key={c.id} aria-busy={pendingIds.has(c.id)} style={{ borderBottom: "1px solid var(--panel-border)" }}>
               <td className="p-3" style={{ color: "var(--text-primary)" }}>
                 {c.name}
               </td>
@@ -70,7 +70,7 @@ export function ContainerTable() {
               <td className="p-3 space-x-2">
                 <button
                   onClick={() => performAction(c.id, "start")}
-                  disabled={c.status === "running"}
+                  disabled={pendingIds.has(c.id) || c.status === "running"}
                   className="text-xs px-2 py-1 rounded disabled:opacity-30 disabled:cursor-not-allowed"
                   style={{ background: "rgba(63,174,106,0.15)", color: "var(--success)" }}
                 >
@@ -78,7 +78,7 @@ export function ContainerTable() {
                 </button>
                 <button
                   onClick={() => performAction(c.id, "stop")}
-                  disabled={c.status !== "running"}
+                  disabled={pendingIds.has(c.id) || c.status !== "running"}
                   className="text-xs px-2 py-1 rounded disabled:opacity-30 disabled:cursor-not-allowed"
                   style={{ background: "rgba(184,32,47,0.15)", color: "var(--crimson-glow)" }}
                 >
@@ -86,12 +86,22 @@ export function ContainerTable() {
                 </button>
                 <button
                   onClick={() => performAction(c.id, "restart")}
-                  disabled={c.status !== "running"}
+                  disabled={pendingIds.has(c.id) || c.status !== "running"}
                   className="text-xs px-2 py-1 rounded disabled:opacity-30 disabled:cursor-not-allowed"
                   style={{ background: "rgba(106,53,168,0.2)", color: "var(--violet)" }}
                 >
                   Restart
                 </button>
+                {pendingIds.has(c.id) && (
+                  <p role="status" className="text-xs mt-2" style={{ color: "var(--text-muted)" }}>
+                    Action in progress...
+                  </p>
+                )}
+                {actionErrors.has(c.id) && (
+                  <p role="alert" className="text-xs mt-2" style={{ color: "var(--crimson-glow)" }}>
+                    {actionErrors.get(c.id)}
+                  </p>
+                )}
               </td>
             </tr>
           ))}
