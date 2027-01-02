@@ -39,7 +39,7 @@ test("container table displays memory in consistent binary units", async () => {
     exports,
     require: (name) => {
       if (name === "@/app/hooks/useContainers") {
-        return { useContainers: () => ({ containers, loading: false, performAction: () => assert.fail("No container control in tests") }) };
+        return { useContainers: () => ({ containers, loading: false, pendingIds: new Set(), actionErrors: new Map(), performAction: () => assert.fail("No container control in tests") }) };
       }
       if (name === "@/app/lib/format.mjs") return { formatBytes };
       return require(name);
